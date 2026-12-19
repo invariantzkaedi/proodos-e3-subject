@@ -1,0 +1,38 @@
+name: E3 Dual-Subject Provenance Attestation
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository (immutable commit SHA)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify exact frozen E3 dual-subject manifest digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXPECTED="3b7504e83b2554947cfd0703d15003e3bbc6371e14f9bda5c272ec3bae8a01df"
+          ACTUAL="$(sha256sum E3_SUBJECT_MANIFEST.json | awk '{print $1}')"
+          echo "expected=${EXPECTED}"
+          echo "actual=${ACTUAL}"
+          if [ "${ACTUAL}" != "${EXPECTED}" ]; then
+            echo "ERROR: E3_SUBJECT_MANIFEST.json SHA-256 mismatch" >&2
+            exit 1
+          fi
+
+      - name: Attest build provenance via GitHub Artifact Attestations (Sigstore Public Good)
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: E3_SUBJECT_MANIFEST.json
